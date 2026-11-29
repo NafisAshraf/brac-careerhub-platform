@@ -11,7 +11,7 @@ import { ago, clock, dateNum, dayMonth, dayWord, longDay, monthOf, num, useL, we
 import { AnswersForm } from "../v11/sections";
 import { animate } from "../v11/home";
 import { AbroadV11, type AbroadSub } from "../v11/abroad";
-import { Guide } from "../v11/guide";
+import { Guide } from "./guide";
 import { firstOpen, useHub, type Account, type Session } from "../v11/store";
 import { Bell, ChangeSession, CounsellorCard, LangToggle, LinkBox, SlotPicker, sessionRange } from "../v11/ui";
 import { DemoPanel } from "./demo";
@@ -76,7 +76,7 @@ export function Saas({ exit }: { exit: () => void }) {
     {menu && <div className="fl-drawer" role="dialog" aria-modal="true" aria-label={t("মেনু", "Menu")}><div className="fl-drawer-in"><button className="fl-icon-btn fl-drawer-x" aria-label={t("বন্ধ করুন", "Close menu")} onClick={() => setMenu(false)}><I n="x" /></button>{side}</div><button className="fl-drawer-scrim" aria-label={t("বন্ধ করুন", "Close menu")} onClick={() => setMenu(false)} /></div>}
     <div className="fl-app-main">
       <header className="fl-top">
-        <button className="fl-btn ghost fl-menu-btn" onClick={() => setMenu(true)}><I n="menu" /> {t("মেনু", "Menu")}</button>
+        <button className="fl-btn ghost fl-menu-btn" data-guide="menu-btn" onClick={() => setMenu(true)}><I n="menu" /> {t("মেনু", "Menu")}</button>
         <div className="fl-top-session">{upcoming
           ? <button className="fl-chip" onClick={() => go("home")}><I n="calendar" s={16} /> {t("পরের সেশন:", "Next session:")} {dayWord(upcoming.slot.date, lang)}, {clock(upcoming.slot.time, lang)}</button>
           : <button className="fl-chip is-cta" onClick={() => go("home")}><I n="calendar" s={16} /> {t("পরের সেশন বুক করুন", "Book your next session")}</button>}</div>
