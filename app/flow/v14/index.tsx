@@ -23,6 +23,20 @@ export default function HubV14({ exit }: { active: boolean; exit: () => void }) 
   return <LangProvider><Store><V14 exit={exit} /></Store></LangProvider>;
 }
 
+/* After a day is picked, bring its times into view (on a phone they start below the fold).
+   Done here so the shared day/time picker stays as it is for earlier versions. */
+function toTimes(e: React.MouseEvent) {
+  if (!(e.target as HTMLElement).closest(".fl-days button")) return;
+  setTimeout(() => {
+    const times = document.querySelector<HTMLElement>(".v14-pre .fl-times");
+    if (!times) return;
+    const bar = document.querySelector<HTMLElement>(".v14-pre .fl-bar")?.offsetHeight ?? 0;
+    const r = times.getBoundingClientRect();
+    if (r.top > bar && r.bottom < window.innerHeight - 140) return; // already fully in view
+    window.scrollTo({ top: window.scrollY + r.top - bar - 12, behavior: "smooth" });
+  }, 60);
+}
+
 function V14({ exit }: { exit: () => void }) {
   const flow = useHub();
   const { lang } = useL();
@@ -35,7 +49,7 @@ function V14({ exit }: { exit: () => void }) {
   const later = skipped && !flow.testDone;
   const step = !flow.upcoming ? 1 : view === "questions" || (!flow.testDone && !later) ? 2 : 3;
   const screen = flow.phase === "signup" ? "signup" : !flow.upcoming ? "book" : view === "questions" ? "questions" : (view === "confirmed" && !later) || (!flow.testDone && !later) ? "confirmed" : "ready";
-  return <div className="fl v4 v11 v14-pre">
+  return <div className="fl v4 v11 v14-pre" onClick={toTimes}>
     <header className="fl-bar">
       <button className="fl-logo" onClick={exit} aria-label="BRAC Career Hub"><Image src="/careerhub-logo.png" width={74} height={51} alt="BRAC Career Hub" /></button>
       <div className="fl-bar-mid">{flow.phase !== "signup" && <Stepper step={step} formDue={later && step === 3} />}</div>
