@@ -35,7 +35,7 @@ function V14({ exit }: { exit: () => void }) {
   const later = skipped && !flow.testDone;
   const step = !flow.upcoming ? 1 : view === "questions" || (!flow.testDone && !later) ? 2 : 3;
   const screen = flow.phase === "signup" ? "signup" : !flow.upcoming ? "book" : view === "questions" ? "questions" : (view === "confirmed" && !later) || (!flow.testDone && !later) ? "confirmed" : "ready";
-  return <div className="fl v4 v11">
+  return <div className="fl v4 v11 v14-pre">
     <header className="fl-bar">
       <button className="fl-logo" onClick={exit} aria-label="BRAC Career Hub"><Image src="/careerhub-logo.png" width={74} height={51} alt="BRAC Career Hub" /></button>
       <div className="fl-bar-mid">{flow.phase !== "signup" && <Stepper step={step} formDue={later && step === 3} />}</div>

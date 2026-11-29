@@ -182,3 +182,42 @@
 .v4 .fl-counsellors.v14-counsellors { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .v14-counsellors .fl-counsellor { height: 100%; }
 @media (max-width: 760px) { .v4 .fl-counsellors.v14-counsellors { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Phones and tablets (kept last so the desktop rules above can't override it) ---------- */
+@media (max-width: 900px) {
+  .v14-home { grid-template-columns: minmax(0, 1fr); }
+  .v14-choices { grid-template-columns: minmax(0, 1fr); }
+  /* Stacked, the notes card no longer needs to match the session card's height */
+  .v14-notes-body { flex: none; contain: none; max-height: 8.4em; }
+}
+
+/* ---------- Phones: the questionnaire screens use v4's large type, which felt zoomed in ---------- */
+@media (max-width: 640px) {
+  .fl.v14-pre { font-size: 15px; line-height: 1.55; }
+  .v14-pre h1 { font-size: 23px; line-height: 1.25; }
+  .v14-pre h2 { font-size: 19px; }
+  .v14-pre h3 { font-size: 16px; }
+  .v14-pre p { font-size: 15px; }
+  .v14-pre .fl-btn { font-size: 15px; min-height: 44px; padding: 10px 16px; }
+  .v14-pre .fl-btn.big { font-size: 16px; min-height: 50px; padding: 12px 20px; border-radius: 12px; }
+  .v14-pre .fl-bar .fl-logo img { width: 52px; }
+  .v14-pre .fl-bar { padding-top: 6px; padding-bottom: 8px; }
+  /* Room at the bottom so the demo pill never sits on the main button */
+  .fl.v14-pre, .fl.v14 { padding-bottom: 72px; }
+  .v14-pre .fl-demo, .v14 .fl-demo { right: 10px; bottom: 10px; font-size: 12.5px; }
+  .v14-pre .fl-demo-toggle, .v14 .fl-demo-toggle { padding: 6px 11px; }
+  .v14-pre .fl-demo-panel, .v14 .fl-demo-panel { width: min(300px, calc(100vw - 20px)); }
+  /* Hub */
+  .v14-add .fl-btn { white-space: nowrap; }
+  .v14-facts { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+
+/* The slide-in animation briefly pushes content sideways; never let that widen the page */
+.fl.v14-pre, .fl.v14 { overflow-x: clip; }
+@media (max-width: 640px) {
+  /* On the time picker the sticky "book" bar fills the bottom; sit the demo pill just above it */
+  .v14-pre:has(.v4-confirm) .fl-demo { bottom: 128px; }
+}
+@media (max-width: 640px) {
+  .v14-pre .fl-times button { min-height: 46px; font-size: 15.5px; gap: 8px; }
+}
