@@ -11,5 +11,5 @@
     "not_found_handling": "404-page"
   },
   "routes": [{ "pattern": "careerhub.scholartrack.ai", "custom_domain": true }],
-  "workers_dev": false
+  "workers_dev": true
 }
