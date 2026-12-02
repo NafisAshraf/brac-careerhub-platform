@@ -1,0 +1,15 @@
+// Cloudflare deployment of the static export (careerhub.scholartrack.ai).
+// Build: STATIC_EXPORT=1 next build  ->  out/   Deploy: wrangler deploy -c wrangler.static.jsonc
+// Not named wrangler.jsonc on purpose: the vinext dev setup passes its own config to the Cloudflare plugin.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "brac-careerhub",
+  "compatibility_date": "2026-05-01",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "careerhub.scholartrack.ai", "custom_domain": true }],
+  "workers_dev": false
+}

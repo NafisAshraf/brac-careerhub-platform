@@ -4,6 +4,7 @@ import "./globals.css";
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://careerhub.scholartrack.ai"),
   title: "BRAC Career Hub — আপনার পরবর্তী পদক্ষেপ এখান থেকেই",
   description: "ক্যারিয়ার অন্বেষণ করুন, চাকরির উপযোগী দক্ষতা গড়ুন এবং যাচাইকৃত সুযোগের সঙ্গে যুক্ত হোন।",
   icons: { icon: "/favicon.svg" },
