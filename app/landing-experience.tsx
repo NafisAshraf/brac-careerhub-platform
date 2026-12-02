@@ -110,7 +110,7 @@ function Home({
             <div className="choiceGrid">
               <article className="choiceCard">
                 <img
-                  src="/career-journey-hero.png"
+                  src="/career-journey-hero.webp"
                   alt="চাকরি ও ক্যারিয়ার প্রস্তুতির পথ"
                 />
                 <div>
@@ -127,7 +127,7 @@ function Home({
               <article className="choiceCard studyChoice">
                 <div className="studyVisual">
                   <img
-                    src="/study-abroad-hero.png"
+                    src="/study-abroad-hero.webp"
                     alt="AI-এর সহায়তায় বিদেশে উচ্চশিক্ষার পথ পরিকল্পনা করছেন একজন শিক্ষার্থী"
                   />
                 </div>
