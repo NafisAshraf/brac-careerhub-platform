@@ -1,18 +1,5 @@
 "use client";
 import { useState } from "react";
-import StudyAbroad from "./study-abroad";
-import CareerWorkspace from "./career/workspace";
-import UnifiedHub from "./hub/hub";
-import HubV3 from "./hub-v3/hub";
-import HubV4 from "./flow/v4";
-import HubV5 from "./flow/v5";
-import HubV6 from "./flow/v6";
-import HubV7 from "./flow/v7";
-import HubV8 from "./flow/v8";
-import HubV9 from "./flow/v9";
-import HubV10 from "./flow/v10";
-import HubV11 from "./flow/v11";
-import HubV12 from "./flow/v12";
 import HubV14 from "./flow/v14";
 import { HeroVariation, type HeroVariant } from "./hero-variations";
 
@@ -1543,48 +1530,19 @@ function Portal({ initial, exit }: { initial: number; exit: () => void }) {
   );
 }
 
-export default function LandingExperience({ heroVariant, hub }: { heroVariant?: HeroVariant; hub?: "v2" | "v3" | "v4" | "v5" | "v6" | "v7" | "v8" | "v9" | "v10" | "v11" | "v12" | "v14" }) {
-  const [portal, setPortal] = useState<number | null>(null);
-  const [studyAbroad, setStudyAbroad] = useState(false);
-  const [hubOpened, setHubOpened] = useState(false);
-  // One platform: both pathways open the same Career Hub, where Study Abroad is a section.
+// The site now serves only the final version (v14). Earlier hubs and the old portal were removed from
+// this page so their code no longer ships with it; they remain in git history.
+export default function LandingExperience({ heroVariant }: { heroVariant?: HeroVariant; hub?: "v14" }) {
+  const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState(false);
   // The hub stays mounted after the first visit so going home doesn't reset it.
-  if (hub) {
-    const openHub = () => { setHubOpened(true); setPortal(0); };
-    return <>
-      <div hidden={portal !== null}>
-        <Home heroVariant={heroVariant} start={openHub} startStudy={openHub} />
-      </div>
-      <div hidden={portal === null}>
-        {hubOpened && (() => {
-          const props = { active: portal !== null, exit: () => setPortal(null) };
-          const Hub = { v2: UnifiedHub, v3: HubV3, v4: HubV4, v5: HubV5, v6: HubV6, v7: HubV7, v8: HubV8, v9: HubV9, v10: HubV10, v11: HubV11, v12: HubV12, v14: HubV14 }[hub];
-          return <Hub {...props} />;
-        })()}
-      </div>
-    </>;
-  }
+  const openHub = () => { setOpened(true); setOpen(true); };
   return <>
-    <div hidden={!studyAbroad}>
-      {studyAbroad && (
-      <StudyAbroad
-        exit={() => setStudyAbroad(false)}
-        openCareerGuide={() => {
-          setStudyAbroad(false);
-          setPortal(1);
-        }}
-      />
-      )}
+    <div hidden={open}>
+      <Home heroVariant={heroVariant} start={openHub} startStudy={openHub} />
     </div>
-    <div hidden={studyAbroad || portal !== null}>
-    <Home
-      heroVariant={heroVariant}
-      start={(n = 0) => setPortal(n)}
-      startStudy={() => setStudyAbroad(true)}
-    />
-    </div>
-    <div hidden={studyAbroad || portal === null}>
-      <CareerWorkspace active={!studyAbroad && portal !== null} entry={portal === 1 ? "counselling" : portal === 6 ? "cv" : portal === 5 ? "plan" : "overview"} exit={() => setPortal(null)} />
+    <div hidden={!open}>
+      {opened && <HubV14 active={open} exit={() => setOpen(false)} />}
     </div>
   </>;
 }
