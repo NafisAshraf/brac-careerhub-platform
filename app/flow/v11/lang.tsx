@@ -1,14 +1,16 @@
 "use client";
 // v11 is Bangla first, English second. Every string is written as t(bangla, english).
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { fromIso, sessionMinutes } from "../data";
+import { loadSaved, save } from "../nav";
 
 export type Lang = "bn" | "en";
 type L = { lang: Lang; setLang: (l: Lang) => void; t: (bn: string, en: string) => string };
 const Ctx = createContext<L | null>(null);
 
-export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>("bn");
+export function LangProvider({ children, saveKey }: { children: ReactNode; saveKey?: string }) {
+  const [lang, setLang] = useState<Lang>(() => (saveKey && loadSaved<Lang>(saveKey)) || "bn");
+  useEffect(() => { if (saveKey) save(saveKey, lang); }, [saveKey, lang]);
   const value = useMemo<L>(() => ({ lang, setLang, t: (bn, en) => (lang === "bn" ? bn : en) }), [lang]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

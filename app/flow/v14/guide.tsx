@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PlaneSvg } from "../guide";
 import { useL } from "../v11/lang";
+import { loadSaved, save } from "../nav";
 
 type Step = { target: string; title: string; body: string };
 type Pt = { x: number; y: number };
@@ -130,10 +131,11 @@ export function Guide({ onHome, name }: { onHome: () => void; name: string }) {
   // Phones and tablets hide the sidebar, so the first stop shows the menu button that opens it.
   const menuStep: Step = { target: "menu-btn", title: t(`হাই ${name}! আমি আপনার গাইড।`, `Hi ${name}! I’m your guide.`), body: t("কোর্স, চাকরি, সিভি আর বাকি সব এই মেনুতে। কাউন্সেলর নতুন কিছু খুললে এখানে দেখা যাবে।", "Courses, jobs, your CV and everything else are in this menu. Anything your counsellor opens appears here.") };
   const start = () => { setMenu(false); onHome(); window.scrollTo({ top: 0 }); setI(0); setSteps(visible(find("nav-main")) ? tourSteps : [menuStep, ...tourSteps.slice(1)]); };
-  // First open of the hub: show the student around once.
+  // First open of the hub: show the student around once (once per tab, so a refresh doesn't replay it).
   useEffect(() => {
     if (!mounted || started.current) return;
-    const id = setTimeout(() => { started.current = true; start(); }, 900);
+    if (loadSaved<boolean>("v14-guide-seen")) { started.current = true; return; }
+    const id = setTimeout(() => { started.current = true; save("v14-guide-seen", true); start(); }, 900);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted]);

@@ -1,6 +1,10 @@
 "use client";
 import { useState } from "react";
-import HubV14 from "./flow/v14";
+import { V14 } from "./flow/v14";
+import { LangProvider } from "./flow/v11/lang";
+import { Store, useHub } from "./flow/v11/store";
+import { NavProvider, useNav } from "./flow/nav";
+import { resolveStudent, startPath } from "./flow/v14/routes";
 import { HeroVariation, type HeroVariant } from "./hero-variations";
 
 // The student journey as it works today: a free session with a counsellor first, then the hub.
@@ -1530,19 +1534,34 @@ function Portal({ initial, exit }: { initial: number; exit: () => void }) {
   );
 }
 
-// The site now serves only the final version (v14). Earlier hubs and the old portal were removed from
-// this page so their code no longer ships with it; they remain in git history.
-export default function LandingExperience({ heroVariant }: { heroVariant?: HeroVariant; hub?: "v14" }) {
-  const [open, setOpen] = useState(false);
-  const [opened, setOpened] = useState(false);
-  // The hub stays mounted after the first visit so going home doesn't reset it.
-  const openHub = () => { setOpened(true); setOpen(true); };
+// The site serves only the final version (v14). Every screen of the student journey has its own
+// address (/signup, /book, /hub/courses…; see flow/v14/routes.ts), so Back, Forward and refresh work.
+// `deep`: this static page was built for an inner address; it shows nothing until the browser
+// has read the address (a blink), instead of flashing the landing page first.
+export default function LandingExperience({ heroVariant, deep }: { heroVariant?: HeroVariant; hub?: "v14"; deep?: boolean }) {
+  return <LangProvider saveKey="v14-lang"><Store saveKey="v14-state"><Routed heroVariant={heroVariant} deep={deep} /></Store></LangProvider>;
+}
+
+function Routed({ heroVariant, deep }: { heroVariant?: HeroVariant; deep?: boolean }) {
+  const flow = useHub();
+  return <NavProvider resolve={(p) => resolveStudent(p, flow)}>
+    {(path) => path === null && deep ? <div className="v14-blank" /> : <Pages heroVariant={heroVariant} home={path === null || path === "/"} />}
+  </NavProvider>;
+}
+
+function Pages({ heroVariant, home }: { heroVariant?: HeroVariant; home: boolean }) {
+  const flow = useHub();
+  const { go } = useNav();
+  const [opened, setOpened] = useState(!home);
+  // The journey stays mounted after the first visit, so going to the home page and back keeps it as it was.
+  if (!home && !opened) setOpened(true);
+  const start = () => go(startPath(flow));
   return <>
-    <div hidden={open}>
-      <Home heroVariant={heroVariant} start={openHub} startStudy={openHub} />
+    <div hidden={!home}>
+      <Home heroVariant={heroVariant} start={start} startStudy={start} />
     </div>
-    <div hidden={!open}>
-      {opened && <HubV14 active={open} exit={() => setOpen(false)} />}
+    <div hidden={home}>
+      {opened && <V14 exit={() => go("/")} />}
     </div>
   </>;
 }

@@ -18,28 +18,33 @@ import { DemoPanel } from "./demo";
 import { CvMaker } from "./cv/maker";
 import { Courses, Jobs } from "./catalog";
 import { Head } from "./head";
+import { useNav } from "../nav";
 
 type Page = "home" | "tasks" | "courses" | "jobs" | "cv" | "abroad" | "profile";
 
 export function Saas({ exit }: { exit: () => void }) {
   const { unlocked = [], tasks, upcoming, account } = useHub();
   const { t, lang } = useL();
-  const [page, setPage] = useState<Page>("home");
-  const [sub, setSub] = useState<AbroadSub>("catalog"); // Study Abroad has three places of its own
+  // The page comes from the address: /hub, /hub/tasks, /hub/abroad/programs…
+  const nav0 = useNav();
+  const [, , pagePart, subPart] = nav0.path.split("/");
+  const page = (pagePart || "home") as Page;
+  const sub = (page === "abroad" ? subPart || "catalog" : "catalog") as AbroadSub; // Study Abroad has three places of its own
   const [menu, setMenu] = useState(false);
   const [visit, setVisit] = useState(0);
   const main = useRef<HTMLElement>(null);
   const has = (id: string) => (unlocked ?? []).includes(id as "cv");
   const open = tasks.filter((x) => !x.done).length;
+  const pathFor = (p: Page, s: AbroadSub = "catalog") => (p === "home" ? "/hub" : p === "abroad" && s !== "catalog" ? `/hub/abroad/${s}` : `/hub/${p}`);
   const go = (p: string) => {
     const target = (["session", "sessions", "book"].includes(p) ? "home" : p) as Page;
     if (["courses", "jobs", "cv", "abroad"].includes(target) && !has(target)) return;
-    if (target === "abroad") setSub("catalog");
-    setPage(target); setMenu(false); setVisit((v) => v + 1);
-    window.scrollTo({ top: 0 });
+    nav0.go(pathFor(target)); setMenu(false); setVisit((v) => v + 1);
   };
-  const goAbroad = (s: AbroadSub) => { setSub(s); setPage("abroad"); setMenu(false); setVisit((v) => v + 1); window.scrollTo({ top: 0 }); };
-  useEffect(() => { main.current?.focus({ preventScroll: true }); }, [page]);
+  const goAbroad = (s: AbroadSub) => { nav0.go(pathFor("abroad", s)); setMenu(false); setVisit((v) => v + 1); };
+  const setSub = (s: AbroadSub) => nav0.go(pathFor("abroad", s));
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Back/Forward also close the phone menu
+  useEffect(() => { setMenu(false); window.scrollTo({ top: 0 }); main.current?.focus({ preventScroll: true }); }, [nav0.path]);
 
   const nav: { id: Page; label: string; icon: string; count?: number; show: boolean }[] = [
     { id: "home", label: t("হোম", "Home"), icon: "home", show: true },

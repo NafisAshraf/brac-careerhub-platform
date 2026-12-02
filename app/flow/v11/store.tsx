@@ -2,7 +2,8 @@
 // v11 state. The same journey as v4 (sign up → book → answer → meet → hub), plus:
 // booking later sessions with the same or another counsellor, a gentle prompt to update
 // your answers after each booking, simple to-dos, and notifications in both languages.
-import { createContext, useContext, useMemo, useReducer, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
+import { loadSaved, save } from "../nav";
 import { assignedCourses, assignedJobs, counsellorById, openTimes, upcomingDays, type Slot, type Unlockable } from "../data";
 import { num } from "./lang";
 import { cf, cn, counsellorTasks, minutesFirst, minutesSecond, sampleAnswers, tx, type Answers, type Minutes, type Task, type Txt } from "./content";
@@ -53,6 +54,7 @@ const upcomingOf = (s: State) => s.sessions.find((x) => x.status === "upcoming")
 function reduce(s: State, a: Action): State {
   switch (a.type) {
     case "signup":
+      if (s.account) return { ...s, account: a.account }; // coming back to the form to change details
       return { ...s, account: a.account, notes: [note({ kind: "system", title: tx("স্বাগতম!", "Welcome!"), body: tx("প্রথম ধাপ: একজন কাউন্সেলরের সাথে ৩০ মিনিটের ফ্রি সেশন।", "Your first step is a free 30-minute session with a counsellor.") }), ...s.notes] };
     case "book": {
       if (upcomingOf(s)) return s;
@@ -146,8 +148,15 @@ export const firstOpen = (counsellor: string) => { for (const d of upcomingDays(
 
 type Flow = State & { dispatch: (a: Action) => void; upcoming?: Session; phase: "signup" | "pre" | "app"; unread: number; last?: Session };
 const Ctx = createContext<Flow | null>(null);
-export function Store({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reduce, initial);
+// saveKey (v14): keep the state in sessionStorage so a refresh in this tab picks up where it was.
+export function Store({ children, saveKey }: { children: ReactNode; saveKey?: string }) {
+  const [state, dispatch] = useReducer(reduce, initial, (s) => {
+    const saved = saveKey ? loadSaved<{ state: State; seq: number }>(saveKey) : undefined;
+    if (!saved?.state) return s;
+    seq = Math.max(seq, saved.seq ?? 0);
+    return { ...s, ...saved.state };
+  });
+  useEffect(() => { if (saveKey) save(saveKey, { state, seq }); }, [saveKey, state]);
   const value = useMemo<Flow>(() => ({
     ...state, dispatch, upcoming: upcomingOf(state),
     last: [...state.sessions].reverse().find((x) => x.status === "completed"),

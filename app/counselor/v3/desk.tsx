@@ -7,6 +7,8 @@ import Image from "next/image";
 import { counsellorById, dayLabel, endTime, fromIso, isTaken, longDate, shortDate, slotTimes, time12, upcomingDays } from "../../flow/data";
 import { Avatar, Dialog, I } from "../../flow/parts";
 import { DeskProvider, useDesk } from "./store";
+import { NavProvider, loadSaved, useNav, useSaved } from "../../flow/nav";
+import { resolveCounselor } from "./routes";
 import { day, today, type Meeting, type Student } from "./db";
 import { StudentPage, type Section } from "./student";
 import "../../flow/flow.css";
@@ -19,9 +21,19 @@ export type Go = (page: Page, id?: string, section?: Section) => void;
 export const first = (s: { name: string }) => s.name.split(" ")[0];
 export const when = (d: string, t: string) => `${dayLabel(d)}${["Today", "Tomorrow"].includes(dayLabel(d)) ? "" : " " + shortDate(d)}, ${time12(t)}`;
 
-export default function CounselorV3() {
-  const [signedIn, setSignedIn] = useState(false);
-  return <DeskProvider>{signedIn ? <Desk out={() => setSignedIn(false)} /> : <SignIn onIn={() => setSignedIn(true)} />}</DeskProvider>;
+// Every place has its own address under /counselor (see ./routes.ts), so Back, Forward and refresh work.
+// `deep`: built for an inner address; blank until the browser has read it.
+export default function CounselorV3({ deep }: { deep?: boolean } = {}) {
+  const [signedIn, setSignedIn] = useState(() => !!loadSaved<boolean>("c3-signed-in"));
+  useSaved("c3-signed-in", signedIn);
+  return <DeskProvider><NavProvider resolve={(p) => resolveCounselor(p, signedIn)}>
+    {(path) => path === null ? (deep ? <div className="v14-blank" /> : <SignIn onIn={() => setSignedIn(true)} />)
+      : signedIn ? <Desk out={() => setSignedIn(false)} /> : <SignedOut onIn={() => setSignedIn(true)} />}
+  </NavProvider></DeskProvider>;
+}
+function SignedOut({ onIn }: { onIn: () => void }) {
+  const { go } = useNav();
+  return <SignIn onIn={() => { onIn(); go("/counselor/today"); }} />;
 }
 
 function SignIn({ onIn }: { onIn: () => void }) {
@@ -39,12 +51,22 @@ function SignIn({ onIn }: { onIn: () => void }) {
 }
 
 function Desk({ out }: { out: () => void }) {
-  const [page, setPage] = useState<Page>("today");
-  const [sid, setSid] = useState("ayesha");
-  const [section, setSection] = useState<Section>("profile");
+  // The place comes from the address: /counselor/today, /counselor/students/ayesha/tasks…
+  const nav = useNav();
+  const [, , part, idPart, secPart] = nav.path.split("/");
+  const page: Page = part === "students" && idPart ? "student" : ((part || "today") as Page);
+  const sid = idPart || "ayesha";
+  const section = (secPart || "profile") as Section;
   const [menu, setMenu] = useState(false);
   const [visit, setVisit] = useState(0);
-  const go: Go = (p, id, s) => { setPage(p); if (id) setSid(id); setSection(s ?? "profile"); setMenu(false); setVisit((v) => v + 1); window.scrollTo({ top: 0 }); };
+  const go: Go = (p, id, s) => {
+    nav.go(p === "student" ? `/counselor/students/${id ?? sid}${s && s !== "profile" ? `/${s}` : ""}` : `/counselor/${p}`);
+    setMenu(false); setVisit((v) => v + 1);
+  };
+  const setSection = (s: Section) => nav.go(`/counselor/students/${sid}${s !== "profile" ? `/${s}` : ""}`);
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [page, sid]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Back/Forward also close the phone menu
+  useEffect(() => { setMenu(false); }, [nav.path]);
   const side = <>
     <div className="fl-brand"><Image src="/careerhub-logo.png" width={96} height={86} alt="BRAC Career Hub" /></div>
     <nav aria-label="Counsellor portal">
@@ -54,7 +76,7 @@ function Desk({ out }: { out: () => void }) {
     </nav>
     <div className="fl-side-foot">
       <div className="fl-me"><Avatar c={me} size={38} /><div><strong>{me.name}</strong><small>{me.title}</small></div></div>
-      <button className="fl-link" onClick={out}>← Sign out</button>
+      <button className="fl-link" onClick={() => { out(); nav.go("/counselor"); }}>← Sign out</button>
     </div>
   </>;
   return <div className="fl fl-app c2 c3">
@@ -66,11 +88,11 @@ function Desk({ out }: { out: () => void }) {
         <Search go={go} />
       </header>
       <main className="fl-page">
-        <div className="c2-enter" key={page + visit}>
+        <div className="c2-enter" key={page === "student" ? "student-" + sid + visit : page + visit}>
           {page === "today" && <Today go={go} />}
           {page === "students" && <Students go={go} />}
           {page === "calendar" && <Calendar go={go} />}
-          {page === "student" && <StudentPage id={sid} start={section} go={go} />}
+          {page === "student" && <StudentPage id={sid} section={section} onSection={setSection} go={go} />}
         </div>
       </main>
     </div>

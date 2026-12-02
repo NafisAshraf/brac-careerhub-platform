@@ -2,7 +2,9 @@
 // One student. Sections can be visited in any order and as often as needed: profile, sessions,
 // courses, jobs, tasks, meeting summary, access. Changes are kept as a draft until the counsellor
 // presses "Save and update", which is what the student then sees.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { loadSaved, save as saveDraft } from "../../flow/nav";
+const clearDraft = (k: string) => { try { window.sessionStorage.removeItem(k); } catch { /* storage blocked */ } };
 import { counsellorById, type Unlockable } from "../../flow/data";
 import { Avatar, Dialog, I } from "../../flow/parts";
 import { useDesk } from "./store";
@@ -16,11 +18,12 @@ export type Edit = (f: (s: Student) => Student) => void;
 const show = (v: string | string[] | undefined) => (Array.isArray(v) ? (v.length ? v.join(", ") : "—") : v || "—");
 export const cname = (id: string) => (id === "ai" ? "AI" : id === me.id ? "you" : counsellorById(id).name);
 
-export function StudentPage({ id, start, go }: { id: string; start: Section; go: Go }) {
+// The section comes from the address (/counselor/students/ayesha/tasks), so Back steps through sections.
+export function StudentPage({ id, section: sec, onSection, go }: { id: string; section: Section; onSection: (s: Section) => void; go: Go }) {
   const { students, update } = useDesk();
   const saved = students.find((x) => x.id === id)!;
-  const [s, setS] = useState<Student>(saved);
-  const [sec, setSec] = useState<Section>(start);
+  // Unsaved changes are kept for this tab, so leaving with Back (or a refresh) doesn't lose them.
+  const [s, setS] = useState<Student>(() => loadSaved<Student>(`c3-draft-${id}`) ?? saved);
   const [editing, setEditing] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const edit: Edit = (f) => setS((x) => f(x));
@@ -34,7 +37,8 @@ export function StudentPage({ id, start, go }: { id: string; start: Section; go:
     ["profile", "Profile"], ["sessions", "Sessions", s.meetings.length], ["courses", "Courses", s.courses.length], ["jobs", "Jobs", s.jobs.length],
     ["tasks", "Tasks", s.tasks.length], ["summary", "Meeting summary"], ["access", "Access"]];
   const k = sections.findIndex((x) => x[0] === sec);
-  const move = (to: Section) => { setSec(to); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const move = (to: Section) => { onSection(to); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  useEffect(() => { if (dirty) saveDraft(`c3-draft-${id}`, s); else clearDraft(`c3-draft-${id}`); }, [dirty, id, s]);
   const setStatus = (m: Meeting, status: Meeting["status"]) => edit((x) => ({ ...x, meetings: x.meetings.map((y) => (y.id === m.id
     ? { ...y, status, ...(status === "done" && !y.notes ? { notes: aiSummary(x), aiNotes: true } : {}) } : y)) }));
   // Saving: anything with items in it is switched on for the student automatically.

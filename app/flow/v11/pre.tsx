@@ -1,7 +1,7 @@
 "use client";
 // v11 before the first session: the v4 flow (video first → counsellor → time → 5 questions → ready),
 // in Bangla first.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { universities } from "../../hub/data";
 import { counsellorById, counsellors, type Slot } from "../data";
 import { Avatar } from "../parts";
@@ -10,6 +10,7 @@ import { type Answers, answerText, cf, cn, counsellorText, isAnswered, type Q, q
 import { Ico } from "./icons";
 import { clock, dayMonth, dayWord, num, useL } from "./lang";
 import { firstOpen, sampleAccount, useHub, type Account } from "./store";
+import { loadSaved, save } from "../nav";
 import { CounsellorCard, Explainer, SessionCard, SlotPicker } from "./ui";
 
 /* ---------- Progress in the top bar ---------- */
@@ -27,16 +28,17 @@ export function Stepper({ step, formDue }: { step: number; formDue?: boolean }) 
 }
 
 /* ---------- Sign up ---------- */
-export function Signup({ prefill }: { prefill?: boolean } = {}) {
-  const { dispatch } = useHub();
+export function Signup({ prefill, onDone }: { prefill?: boolean; onDone?: () => void } = {}) {
+  const { dispatch, account } = useHub();
   const { t } = useL();
-  const [a, setA] = useState<Account>(prefill ? sampleAccount : { name: "", email: "", phone: "", university: "", subject: "" });
+  // Coming back to this screen (browser Back) shows the details already given.
+  const [a, setA] = useState<Account>(account ?? (prefill ? sampleAccount : { name: "", email: "", phone: "", university: "", subject: "" }));
   const set = (k: keyof Account) => (e: { target: { value: string } }) => setA({ ...a, [k]: e.target.value });
   return <div className="fl-signup">
     <div className="fl-signup-intro"><span className="fl-kicker">BRAC CAREER HUB</span><h1>{t("ক্যারিয়ার বেছে নিতে সাহায্য নিন, একজন সত্যিকারের মানুষের কাছ থেকে।", "Get help choosing your career, from a real person.")}</h1>
       <p>{t("একজন ক্যারিয়ার কাউন্সেলরের সাথে ৩০ মিনিটের ফ্রি আলাপ দিয়ে শুরু করুন। তিনি আপনার জন্য একটা পরিকল্পনা সাজিয়ে দেবেন।", "Start with a free 30-minute chat with a career counsellor. They’ll set up a plan that fits you.")}</p>
       <ol className="fl-signup-steps">{[t("অ্যাকাউন্ট খুলুন", "Create your account"), t("ফ্রি সেশন বুক করুন", "Book a free session"), t("৫টি ছোট প্রশ্নের উত্তর দিন", "Answer 5 quick questions"), t("অনলাইনে কাউন্সেলরের সাথে দেখা করুন", "Meet your counsellor online")].map((x, k) => <li key={k}><span>{t(num(k + 1, "bn"), String(k + 1))}</span>{x}</li>)}</ol></div>
-    <form onSubmit={(e) => { e.preventDefault(); dispatch({ type: "signup", account: a }); }}>
+    <form onSubmit={(e) => { e.preventDefault(); dispatch({ type: "signup", account: a }); onDone?.(); }}>
       <h2>{t("ফ্রি অ্যাকাউন্ট খুলুন", "Create your free account")}</h2>
       <p>{t("এক মিনিটের মতো লাগে। এই ডেমোতে পাসওয়ার্ড লাগবে না।", "Takes about a minute. No password needed for this demo.")}</p>
       <label className="fl-field"><span>{t("পূর্ণ নাম", "Full name")}</span><input required autoComplete="name" value={a.name} onChange={set("name")} /></label>
@@ -51,18 +53,28 @@ export function Signup({ prefill }: { prefill?: boolean } = {}) {
 }
 
 /* ---------- Step 1: video, then who, then when ---------- */
-type Stage = "intro" | "who" | "when";
-export function Book({ onBooked }: { onBooked: () => void }) {
+export type Stage = "intro" | "who" | "when";
+// stage/onStage (v14): the stage comes from the address, so the browser's Back steps through it.
+export function Book({ onBooked, stage: shownStage, onStage }: { onBooked: () => void; stage?: Stage; onStage?: (s: Stage) => void }) {
   const { dispatch, sessions } = useHub();
   const { t, lang } = useL();
-  const [stage, setStage] = useState<Stage>("intro");
-  const [dir, setDir] = useState<"fwd" | "back">("fwd");
-  const [who, setWho] = useState("");
-  const [slot, setSlot] = useState<Slot | null>(null);
+  const [ownStage, setOwnStage] = useState<Stage>("intro");
+  // With addresses (v14) the screen can be left and come back to with Back/Forward or a refresh:
+  // keep the chosen counsellor and time for this tab.
+  const keep = !!onStage;
+  const [who, setWho] = useState(() => (keep && loadSaved<string>("v14-book-who")) || "");
+  const [slot, setSlot] = useState<Slot | null>(() => (keep && loadSaved<Slot>("v14-book-slot")) || null);
+  useEffect(() => { if (keep) { save("v14-book-who", who); save("v14-book-slot", slot); } }, [keep, who, slot]);
+  const asked = shownStage ?? ownStage;
+  const stage: Stage = asked === "when" && !who ? "who" : asked; // no counsellor chosen yet: choose first
   const cancelled = sessions.at(-1)?.status === "cancelled";
   const soonest = counsellors.map((c) => firstOpen(c.id)!).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   const order: Stage[] = ["intro", "who", "when"];
-  const go = (next: Stage) => { setDir(order.indexOf(next) < order.indexOf(stage) ? "back" : "fwd"); setStage(next); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const [seenStage, setSeenStage] = useState(stage);
+  const [dir, setDir] = useState<"fwd" | "back">("fwd");
+  if (seenStage !== stage) { setDir(order.indexOf(stage) < order.indexOf(seenStage) ? "back" : "fwd"); setSeenStage(stage); }
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [stage]);
+  const go = (next: Stage) => { if (onStage) onStage(next); else setOwnStage(next); };
   const choose = (id: string) => { if (id !== who) setSlot(null); setWho(id); setTimeout(() => go("when"), 260); };
   const c = who ? counsellorById(who) : null;
 
@@ -175,19 +187,24 @@ export function AnswerInput({ q, answers, onChange }: { q: Q; answers: Answers; 
 }
 
 /* ---------- Step 2: five questions, one per screen ---------- */
-export function Questions({ onDone }: { onDone: () => void }) {
+// index/onIndex (v14): the question number comes from the address, so Back goes to the previous question.
+export function Questions({ onDone, index, onIndex }: { onDone: (finished: boolean) => void; index?: number; onIndex?: (i: number) => void }) {
   const { answers, dispatch, testDone, upcoming } = useHub();
   const { t, lang } = useL();
   const [a, setA] = useState(answers);
-  const [i, setI] = useState(0);
+  const [ownI, setOwnI] = useState(0);
+  const i = index ?? ownI;
+  const setI = (n: number) => (onIndex ? onIndex(n) : setOwnI(n));
+  // The first time through, keep answers as they're given, so a refresh doesn't lose them.
+  useEffect(() => { if (onIndex && !testDone && a !== answers) dispatch({ type: "answers", answers: a }); }, [a]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = questions[i];
   const last = i === questions.length - 1;
-  const finish = () => { dispatch({ type: "answers", answers: a, done: true }); onDone(); };
-  const change = (next: Answers) => { setA(next); if (q.kind === "one") setTimeout(() => setI((x) => Math.min(x + 1, questions.length - 1)), 280); };
+  const finish = () => { dispatch({ type: "answers", answers: a, done: true }); onDone(true); };
+  const change = (next: Answers) => { setA(next); if (q.kind === "one" && i < questions.length - 1) setTimeout(() => setI(i + 1), 280); };
   const c = upcoming ? counsellorById(upcoming.slot.counsellor) : null;
   return <main className="v4-main v4-quiz">
     <div className="v4-quiz-top">
-      <button className="fl-btn ghost" onClick={() => (i ? setI(i - 1) : onDone())}><Ico n="back" s={18} w="bold" /> {i ? t("আগের প্রশ্ন", "Back") : testDone ? t("বাতিল", "Cancel") : t("পরে", "Later")}</button>
+      <button className="fl-btn ghost" onClick={() => (i ? setI(i - 1) : onDone(false))}><Ico n="back" s={18} w="bold" /> {i ? t("আগের প্রশ্ন", "Back") : testDone ? t("বাতিল", "Cancel") : t("পরে", "Later")}</button>
       <span>{t(`প্রশ্ন ${num(i + 1, "bn")}/${num(questions.length, "bn")}`, `Question ${i + 1} of ${questions.length}`)}</span>
     </div>
     <div className="fl-progress v4-quiz-bar"><span style={{ width: `${((i + (isAnswered(q, a) ? 1 : 0)) / questions.length) * 100}%` }} /></div>
